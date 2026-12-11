@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>When the Web Needs WebAssembly | RKMS</title>
+    <meta
+      name="description"
+      content="RKMS isolates browser bottlenecks in your existing web app into Rust-based WebAssembly modules."
+    />
+    <!-- 8x8 픽셀 R 로고 파비콘 -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+    <script type="module" crossorigin src="../assets/main-r2LLNUkl.js"></script>
+    <link rel="stylesheet" crossorigin href="../assets/main-BaeD6SFa.css">
+  </head>
+  <body
+    data-page-title-key="wasm.pageTitle"
+    class="antialiased font-body bg-[#0a0c14] text-slate-200"
+  >
+    <!-- 헤더 하단 점선의 TV 노이즈·변위 효과를 위한 SVG 필터 정의 -->
+    <svg class="effect-definitions" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="tv-noise" x="-2%" y="-1200%" width="104%" height="2500%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.008 0.15"
+            numOctaves="1"
+            seed="8"
+            result="noise"
+          >
+            <animate
+              attributeName="baseFrequency"
+              values="0.008 0.15;0.018 0.22;0.008 0.15"
+              dur="7.3s"
+              repeatCount="indefinite"
+            />
+          </feTurbulence>
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="3"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          >
+            <animate
+              attributeName="scale"
+              values="2;3;2;2;11;3;7;2"
+              keyTimes="0;0.3;0.6;0.89;0.91;0.94;0.96;1"
+              dur="4.7s"
+              repeatCount="indefinite"
+            />
+          </feDisplacementMap>
+        </filter>
+      </defs>
+    </svg>
+
+    <div>
+      <!-- 1. Header 섹션 -->
+      <header class="sticky top-0 z-50 border-b border-white/10 bg-[#0a0c14]/85 backdrop-blur-md">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <a
+            href="../"
+            class="flex items-center gap-3"
+            aria-label="RKMS home"
+            data-i18n-aria="nav.homeAria"
+          >
+            <svg
+              class="h-8 w-8"
+              viewBox="0 0 8 8"
+              shape-rendering="crispEdges"
+              aria-hidden="true"
+            >
+              <rect x="0" y="0" width="8" height="8" fill="#fbbf24"></rect>
+              <rect x="2" y="1" width="1" height="6" fill="#0a0c14"></rect>
+              <rect x="3" y="1" width="2" height="1" fill="#0a0c14"></rect>
+              <rect x="5" y="2" width="1" height="1" fill="#0a0c14"></rect>
+              <rect x="3" y="3" width="2" height="1" fill="#0a0c14"></rect>
+              <rect x="4" y="4" width="1" height="1" fill="#0a0c14"></rect>
+              <rect x="5" y="5" width="1" height="2" fill="#0a0c14"></rect>
+            </svg>
+            <span class="font-heading text-xl tracking-wider text-white">RKMS</span>
+          </a>
+
+          <nav class="hidden items-center gap-9 text-sm lg:flex" aria-label="Primary">
+            <a
+              href="../#about"
+              class="group flex items-baseline gap-2 text-slate-300 transition-colors duration-200 hover:text-white"
+            >
+              <span class="font-heading text-xs text-amber-400/80">01</span>
+              <span data-i18n="nav.about">About</span>
+            </a>
+            <a
+              href="../#work"
+              class="group flex items-baseline gap-2 text-white transition-colors duration-200 hover:text-amber-200"
+            >
+              <span class="font-heading text-xs text-amber-400">02</span>
+              <span data-i18n="nav.work">Work</span>
+            </a>
+            <a
+              href="#contact"
+              class="group flex items-baseline gap-2 text-slate-300 transition-colors duration-200 hover:text-white"
+            >
+              <span class="font-heading text-xs text-amber-400/80">03</span>
+              <span data-i18n="nav.contact">Contact</span>
+            </a>
+          </nav>
+
+          <div class="flex items-center gap-3">
+            <div
+              class="rkms-lang hidden items-center border border-white/15 p-0.5 text-xs font-semibold tracking-widest lg:flex"
+              role="group"
+              aria-label="Language"
+            >
+              <button
+                type="button"
+                class="rkms-lang-opt bg-amber-400 px-2.5 py-1 text-[#0a0c14] transition-colors duration-200"
+                data-lang="en"
+                aria-pressed="true"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                class="rkms-lang-opt px-2.5 py-1 text-slate-400 transition-colors duration-200 hover:text-white"
+                data-lang="ko"
+                aria-pressed="false"
+              >
+                KO
+              </button>
+            </div>
+            <button
+              type="button"
+              class="rkms-nav-toggle inline-flex h-10 w-10 items-center justify-center border border-white/15 text-white transition active:scale-95 lg:hidden"
+              aria-expanded="false"
+              aria-label="Open menu"
+            >
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 10 10"
+                shape-rendering="crispEdges"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <rect x="1" y="2" width="8" height="1"></rect>
+                <rect x="1" y="5" width="8" height="1"></rect>
+                <rect x="1" y="8" width="5" height="1"></rect>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 헤더 하단 구분선에 결합된 TV 노이즈 점선 레이어 -->
+        <span class="header-line" aria-hidden="true"></span>
+
+        <!-- 모바일 접이식 메뉴 패널 -->
+        <div class="rkms-nav-panel hidden border-t border-white/10 bg-[#0a0c14] lg:hidden">
+          <div class="mx-auto flex max-w-7xl flex-col px-5 py-4 sm:px-8">
+            <a
+              href="../#about"
+              class="flex items-baseline gap-3 border-b border-white/5 py-3 text-slate-200"
+            >
+              <span class="font-heading text-xs text-amber-400">01</span>
+              <span data-i18n="nav.about">About</span>
+            </a>
+            <a
+              href="../#work"
+              class="flex items-baseline gap-3 border-b border-white/5 py-3 text-white"
+            >
+              <span class="font-heading text-xs text-amber-400">02</span>
+              <span data-i18n="nav.work">Work</span>
+            </a>
+            <a
+              href="#contact"
+              class="flex items-baseline gap-3 border-b border-white/5 py-3 text-slate-200"
+            >
+              <span class="font-heading text-xs text-amber-400">03</span>
+              <span data-i18n="nav.contact">Contact</span>
+            </a>
+            <div class="flex items-center justify-between pt-3">
+              <span
+                class="text-xs uppercase tracking-widest text-slate-500"
+                data-i18n="nav.language"
+              >
+                Language
+              </span>
+              <div
+                class="rkms-lang flex items-center border border-white/15 p-0.5 text-xs font-semibold tracking-widest"
+                role="group"
+                aria-label="Language"
+              >
+                <button
+                  type="button"
+                  class="rkms-lang-opt bg-amber-400 px-3 py-1.5 text-[#0a0c14] transition-colors duration-200"
+                  data-lang="en"
+                  aria-pressed="true"
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  class="rkms-lang-opt px-3 py-1.5 text-slate-400 transition-colors duration-200"
+                  data-lang="ko"
+                  aria-pressed="false"
+                >
+                  KO
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2. Main 아키텍처 노트 본문 -->
+      <main id="top">
+        <!-- 상단 도입부 Hero 섹션 -->
+        <section class="rkms-sky relative isolate overflow-hidden border-b border-white/5 py-24 sm:py-32">
+          <div
+            class="rkms-stars pointer-events-none absolute inset-0 -z-10"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="rkms-scanlines pointer-events-none absolute inset-0 -z-10"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="rkms-pixel-grid pointer-events-none absolute inset-0 -z-10 opacity-60"
+            aria-hidden="true"
+          ></div>
+
+          <div class="mx-auto max-w-7xl px-5 sm:px-8">
+            <a
+              href="../#work"
+              class="inline-flex items-center gap-2 border border-white/15 bg-[#0b0e1a] px-3 py-1.5 font-heading text-xs uppercase tracking-widest text-slate-300 transition-colors duration-200 hover:border-amber-400/60 hover:text-white"
+            >
+              <svg
+                class="h-3.5 w-3.5"
+                viewBox="0 0 10 10"
+                shape-rendering="crispEdges"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="6" height="2"></rect>
+                <rect x="4" y="2" width="1" height="2"></rect>
+                <rect x="3" y="3" width="1" height="1"></rect>
+                <rect x="1" y="4" width="2" height="2"></rect>
+                <rect x="3" y="6" width="1" height="1"></rect>
+                <rect x="4" y="6" width="1" height="2"></rect>
+              </svg>
+              <span data-i18n="wasm.backToWork">Back to Work</span>
+            </a>
+
+            <div class="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+              <div class="lg:col-span-7">
+                <div class="inline-flex items-center gap-2 border border-amber-400/30 bg-amber-400/5 px-3 py-1 text-xs uppercase tracking-widest text-amber-200">
+                  <span class="rkms-blink h-2 w-2 bg-amber-400" aria-hidden="true"></span>
+                  <span data-i18n="wasm.badge">04 / WEBASSEMBLY ARCHITECTURE NOTE</span>
+                </div>
+
+                <h1 class="font-heading mt-6 text-3xl leading-tight text-white sm:text-5xl">
+                  <span data-i18n="wasm.titleLine1">Moments when the web needs</span>
+                  <span class="text-amber-400" data-i18n="wasm.titleLine2">WebAssembly.</span>
+                </h1>
+
+                <p
+                  class="mt-6 text-lg leading-relaxed text-white sm:text-xl"
+                  data-i18n="wasm.subtitle"
+                >
+                  We isolate only the bottlenecks of your existing web app into WebAssembly modules.
+                </p>
+
+                <p
+                  class="mt-4 max-w-3xl leading-relaxed text-slate-300"
+                  data-i18n="wasm.intro"
+                >
+                  Most web applications are already fast enough with JavaScript and a solid backend. Rather than over-engineering a heavy, hard-to-maintain system, RKMS introduces Rust-based WebAssembly only in the three scenarios below where plain JavaScript hits its limit.
+                </p>
+              </div>
+
+              <!-- 우측 95% vs 5% 아키텍처 판단 요약 카드 -->
+              <aside class="rkms-reveal flex flex-col justify-end lg:col-span-5">
+                <div class="border border-white/10 bg-[#0d1020] p-7 shadow-[8px_8px_0_0_rgb(251_191_36_/_0.12)] sm:p-9">
+                  <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                    <span class="font-heading text-sm tracking-widest text-amber-300">
+                      SCOPE.RULE
+                    </span>
+                    <span class="flex gap-1.5" aria-hidden="true">
+                      <span class="h-2 w-2 bg-white/20"></span>
+                      <span class="h-2 w-2 bg-white/20"></span>
+                      <span class="h-2 w-2 bg-amber-400"></span>
+                    </span>
+                  </div>
+
+                  <div class="mt-5 border-b border-white/10 pb-4">
+                    <p
+                      class="font-heading text-sm uppercase tracking-wider text-slate-200"
+                      data-i18n="wasm.scope95Label"
+                    >
+                      Most Web Apps
+                    </p>
+                    <p
+                      class="mt-2 text-sm leading-relaxed text-slate-400"
+                      data-i18n="wasm.scope95Desc"
+                    >
+                      Can be built and maintained with JS/TS and backend architecture alone.
+                    </p>
+                  </div>
+
+                  <div class="mt-5">
+                    <p class="flex items-center gap-2 font-heading text-sm uppercase tracking-wider text-amber-300">
+                      <span class="h-2 w-2 bg-emerald-400" aria-hidden="true"></span>
+                      <span data-i18n="wasm.scope5Label">Where JS Hits Its Limit</span>
+                    </p>
+                    <p
+                      class="mt-2 text-sm leading-relaxed text-slate-200"
+                      data-i18n="wasm.scope5Desc"
+                    >
+                      Replace only the needed functionality with Rust-based WebAssembly.
+                    </p>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3대 핀셋 도입 구간 섹션 -->
+        <section class="relative bg-[#0d1020] py-24 sm:py-32">
+          <div class="mx-auto max-w-7xl px-5 sm:px-8">
+            <div>
+              <p
+                class="font-heading text-sm tracking-widest text-amber-400"
+                data-i18n="wasm.casesLabel"
+              >
+                01 / IDEAL USE CASES
+              </p>
+              <h2 class="rkms-rise font-heading mt-4 text-3xl leading-tight text-white sm:text-4xl lg:text-5xl">
+                <span data-i18n="wasm.casesTitle">Three recommended use cases.</span>
+              </h2>
+            </div>
+
+            <div class="mt-14 flex flex-col gap-6">
+              <!-- CASE 01: 브라우저 내 대용량 데이터 즉시 파싱·집계 -->
+              <article class="rkms-reveal border border-white/10 bg-[#11152a] p-7 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-amber-400/60 sm:p-9">
+                <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-16">
+                  <div class="flex flex-col justify-between gap-6 lg:col-span-5">
+                    <div>
+                      <div class="flex items-center justify-between">
+                        <span class="rkms-pixel-grid flex h-16 w-16 items-center justify-center border border-white/10 bg-[#0b0e1a] text-amber-300">
+                          <svg
+                            class="h-10 w-10"
+                            viewBox="0 0 12 12"
+                            shape-rendering="crispEdges"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <rect x="1" y="2" width="10" height="2"></rect>
+                            <rect x="1" y="5" width="7" height="2" fill="#e2e8f0"></rect>
+                            <rect x="9" y="5" width="2" height="2"></rect>
+                            <rect x="1" y="8" width="4" height="2" fill="#e2e8f0"></rect>
+                            <rect x="6" y="8" width="5" height="2"></rect>
+                          </svg>
+                        </span>
+                        <span class="font-heading text-sm tracking-widest text-amber-400">
+                          CASE 01
+                        </span>
+                      </div>
+                      <h3
+                        class="font-heading mt-6 text-2xl leading-tight text-white sm:text-3xl"
+                        data-i18n="wasm.case1.title"
+                      >
+                        In-Browser Data Parsing &amp; Aggregation
+                      </h3>
+                    </div>
+                    <ul class="flex flex-wrap gap-2">
+                      <li class="border border-white/10 px-2.5 py-1 text-xs uppercase tracking-wider text-slate-300">
+                        CSV / Excel
+                      </li>
+                      <li class="border border-white/10 px-2.5 py-1 text-xs uppercase tracking-wider text-slate-300">
+                        Data Grid
+                      </li>
+                      <li class="border border-amber-400/30 bg-amber-400/5 px-2.5 py-1 text-xs uppercase tracking-wider text-amber-200">
+                        Zero-Latency
+                      </li>
+                    </ul>
+                  </div>
+
+                  <ul class="flex flex-col justify-center gap-4 lg:col-span-7" role="list">
+                    <li class="flex items-start gap-3 border border-white/5 bg-[#0b0e1a] p-6">
+                      <span class="mt-2 h-2 w-2 shrink-0 bg-amber-400" aria-hidden="true"></span>
+                      <p class="leading-relaxed text-slate-200" data-i18n="wasm.case1.item1">
+                        Parsing, validating, and filtering tens or hundreds of thousands of CSV or Excel rows in the web browser without server uploads.
+                      </p>
+                    </li>
+                    <li class="flex items-start gap-3 border border-white/5 bg-[#0b0e1a] p-6">
+                      <span class="mt-2 h-2 w-2 shrink-0 bg-amber-400" aria-hidden="true"></span>
+                      <p class="leading-relaxed text-slate-200" data-i18n="wasm.case1.item2">
+                        Parsing and aggregating tens of megabytes of JSON or deeply nested data in the browser.
+                      </p>
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <!-- CASE 02: 무거운 파일·문서 처리의 브라우저 오프로딩 -->
+              <article class="rkms-reveal border border-white/10 bg-[#11152a] p-7 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-amber-400/60 sm:p-9" data-delay="100">
+                <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-16">
+                  <div class="flex flex-col justify-between gap-6 lg:col-span-5">
+                    <div>
+                      <div class="flex items-center justify-between">
+                        <span class="rkms-pixel-grid flex h-16 w-16 items-center justify-center border border-white/10 bg-[#0b0e1a] text-amber-300">
+                          <svg
+                            class="h-10 w-10"
+                            viewBox="0 0 12 12"
+                            shape-rendering="crispEdges"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <rect x="2" y="1" width="6" height="1" fill="#e2e8f0"></rect>
+                            <rect x="8" y="2" width="1" height="1" fill="#e2e8f0"></rect>
+                            <rect x="9" y="3" width="1" height="7" fill="#e2e8f0"></rect>
+                            <rect x="2" y="1" width="1" height="9" fill="#e2e8f0"></rect>
+                            <rect x="2" y="10" width="8" height="1" fill="#e2e8f0"></rect>
+                            <rect x="4" y="5" width="4" height="1"></rect>
+                            <rect x="4" y="7" width="3" height="1"></rect>
+                          </svg>
+                        </span>
+                        <span class="font-heading text-sm tracking-widest text-amber-400">
+                          CASE 02
+                        </span>
+                      </div>
+                      <h3
+                        class="font-heading mt-6 text-2xl leading-tight text-white sm:text-3xl"
+                        data-i18n="wasm.case2.title"
+                      >
+                        Browser-Side File &amp; Document Processing / Preprocessing (Lower Server Costs)
+                      </h3>
+                    </div>
+                    <ul class="flex flex-wrap gap-2">
+                      <li class="border border-white/10 px-2.5 py-1 text-xs uppercase tracking-wider text-slate-300">
+                        Web Worker
+                      </li>
+                      <li class="border border-white/10 px-2.5 py-1 text-xs uppercase tracking-wider text-slate-300">
+                        PDF / Media
+                      </li>
+                      <li class="border border-amber-400/30 bg-amber-400/5 px-2.5 py-1 text-xs uppercase tracking-wider text-amber-200">
+                        Cost Reduction
+                      </li>
+                    </ul>
+                  </div>
+
+                  <ul class="flex flex-col justify-center gap-4 lg:col-span-7" role="list">
+                    <li class="flex items-start gap-3 border border-white/5 bg-[#0b0e1a] p-6">
+                      <span class="mt-2 h-2 w-2 shrink-0 bg-amber-400" aria-hidden="true"></span>
+                      <p class="leading-relaxed text-slate-200" data-i18n="wasm.case2.item1">
+                        Running batch PDF or image conversion, report generation, and large-file compression or preprocessing inside the user's browser (Web Worker + Wasm) instead of on your servers.
+                      </p>
+                    </li>
+                    <li class="flex items-start gap-3 border border-white/5 bg-[#0b0e1a] p-6">
+                      <span class="mt-2 h-2 w-2 shrink-0 bg-amber-400" aria-hidden="true"></span>
+                      <p class="leading-relaxed text-slate-200" data-i18n="wasm.case2.item2">
+                        Distributing heavy computation to the user's web browser to reduce latency and cut server costs.
+                      </p>
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <!-- CASE 03: 클라이언트 측 고유 연산·알고리즘(IP) 보호 -->
+              <article class="rkms-reveal border border-white/10 bg-[#11152a] p-7 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-amber-400/60 sm:p-9" data-delay="180">
+                <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-16">
+                  <div class="flex flex-col justify-between gap-6 lg:col-span-5">
+                    <div>
+                      <div class="flex items-center justify-between">
+                        <span class="rkms-pixel-grid flex h-16 w-16 items-center justify-center border border-white/10 bg-[#0b0e1a] text-amber-300">
+                          <svg
+                            class="h-10 w-10"
+                            viewBox="0 0 12 12"
+                            shape-rendering="crispEdges"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <rect x="4" y="2" width="4" height="1" fill="#e2e8f0"></rect>
+                            <rect x="3" y="3" width="1" height="2" fill="#e2e8f0"></rect>
+                            <rect x="8" y="3" width="1" height="2" fill="#e2e8f0"></rect>
+                            <rect x="2" y="5" width="8" height="5" fill="#e2e8f0"></rect>
+                            <rect x="5" y="7" width="2" height="2" fill="#0b0e1a"></rect>
+                            <rect x="5" y="6" width="2" height="1"></rect>
+                          </svg>
+                        </span>
+                        <span class="font-heading text-sm tracking-widest text-amber-400">
+                          CASE 03
+                        </span>
+                      </div>
+                      <h3
+                        class="font-heading mt-6 text-2xl leading-tight text-white sm:text-3xl"
+                        data-i18n="wasm.case3.title"
+                      >
+                        Protecting Your Intellectual Property (IP)
+                      </h3>
+                    </div>
+                    <ul class="flex flex-wrap gap-2">
+                      <li class="border border-white/10 px-2.5 py-1 text-xs uppercase tracking-wider text-slate-300">
+                        Pricing Engine
+                      </li>
+                      <li class="border border-white/10 px-2.5 py-1 text-xs uppercase tracking-wider text-slate-300">
+                        Rust → .wasm
+                      </li>
+                      <li class="border border-amber-400/30 bg-amber-400/5 px-2.5 py-1 text-xs uppercase tracking-wider text-amber-200">
+                        IP Protection
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div class="flex flex-col justify-center gap-4 lg:col-span-7">
+                    <div class="flex items-start gap-3 border border-white/5 bg-[#0b0e1a] p-6">
+                      <span class="mt-2 h-2 w-2 shrink-0 bg-amber-400" aria-hidden="true"></span>
+                      <p class="leading-relaxed text-slate-200" data-i18n="wasm.case3.item1">
+                        Running real-time pricing formulas or simulation logic in the browser for responsiveness, while making reverse-engineering harder than plain JavaScript.
+                      </p>
+                    </div>
+                    <div class="border border-amber-400/30 bg-amber-400/5 p-6">
+                      <p class="text-sm leading-relaxed text-amber-200" data-i18n="wasm.case3.note">
+                        Design principle: Sensitive information is always handled on the server, while .wasm modules are used to protect client-side computation formulas.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 3. Contact & Footer 섹션 (#contact) -->
+      <footer id="contact" class="relative overflow-hidden border-t border-white/5 pb-10 pt-24 sm:pt-32">
+        <div
+          class="rkms-pixel-grid pointer-events-none absolute inset-0 -z-10 opacity-60"
+          aria-hidden="true"
+        ></div>
+        <div
+          class="pointer-events-none absolute -top-32 right-0 -z-10 h-72 w-72 bg-amber-500/10 blur-3xl"
+          aria-hidden="true"
+        ></div>
+        <div class="mx-auto max-w-7xl px-5 sm:px-8">
+          <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+            <div class="lg:col-span-7">
+              <p
+                class="font-heading text-sm tracking-widest text-amber-400"
+                data-i18n="contact.label"
+              >
+                03 / CONTACT
+              </p>
+              <h2 class="rkms-rise font-heading mt-5 text-4xl leading-tight text-white sm:text-5xl lg:text-6xl">
+                <span data-i18n="contact.titleLine1">Have a project in mind?</span>
+                <span class="text-amber-400" data-i18n="contact.titleLine2">Let's plan, build, and solve problems together.</span>
+              </h2>
+              <p class="mt-6 max-w-lg text-slate-400" data-i18n="contact.description">
+                Share a few lines about what you are building, your timeline and whether you need us on-site or remote. Replies within two business days.
+              </p>
+            </div>
+
+            <div class="rkms-reveal flex flex-col justify-end gap-5 lg:col-span-5">
+              <button
+                type="button"
+                id="rkms-contact-btn"
+                class="group flex w-full cursor-pointer items-center justify-between gap-4 border-2 border-amber-400 bg-amber-400 px-6 py-5 text-left text-[#0a0c14] shadow-[6px_6px_0_0_#78350f] transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-amber-300 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_0_#78350f] sm:px-8 sm:py-6"
+                aria-label="Send email or copy address"
+                data-i18n-aria="contact.mailAria"
+              >
+                <div class="flex flex-col">
+                  <span
+                    class="font-mono text-xs uppercase tracking-widest text-[#78350f]"
+                    data-i18n="contact.btnSubtext"
+                  >
+                    Click to copy &amp; email
+                  </span>
+                  <span id="rkms-contact-display" class="font-heading break-all text-xl sm:text-3xl">
+                    contact [at] rkms.dev
+                  </span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span
+                    id="rkms-copy-toast"
+                    class="hidden border border-[#78350f] bg-[#0a0c14] px-2 py-1 font-heading text-xs uppercase tracking-wider text-amber-300"
+                    data-i18n="contact.copied"
+                  >
+                    Copied!
+                  </span>
+                  <svg
+                    class="h-6 w-6 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
+                    viewBox="0 0 10 8"
+                    shape-rendering="crispEdges"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <rect x="0" y="0" width="10" height="1"></rect>
+                    <rect x="0" y="7" width="10" height="1"></rect>
+                    <rect x="0" y="0" width="1" height="8"></rect>
+                    <rect x="9" y="0" width="1" height="8"></rect>
+                    <rect x="1" y="1" width="1" height="1"></rect>
+                    <rect x="2" y="2" width="1" height="1"></rect>
+                    <rect x="3" y="3" width="1" height="1"></rect>
+                    <rect x="4" y="4" width="2" height="1"></rect>
+                    <rect x="6" y="3" width="1" height="1"></rect>
+                    <rect x="7" y="2" width="1" height="1"></rect>
+                    <rect x="8" y="1" width="1" height="1"></rect>
+                  </svg>
+                </div>
+              </button>
+              <div class="flex flex-wrap gap-3">
+                <a
+                  href="https://github.com/kennyroh"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-3 border border-white/15 px-4 py-3 text-sm text-slate-200 transition duration-200 hover:border-amber-400/60 hover:text-white active:translate-y-px"
+                  aria-label="RKMS on GitHub"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12 .5C5.73.5.5 5.74.5 12.02c0 5.09 3.29 9.4 7.86 10.93.58.11.79-.25.79-.56 0-.27-.01-1-.02-1.96-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.53 11.53 0 0 0 23.5 12.02C23.5 5.74 18.27.5 12 .5Z"
+                    ></path>
+                  </svg>
+                  <span>GitHub</span>
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/kyoungmin-roh-7aa581126/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-3 border border-white/15 px-4 py-3 text-sm text-slate-200 transition duration-200 hover:border-amber-400/60 hover:text-white active:translate-y-px"
+                  aria-label="Kyoungmin Roh on LinkedIn"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"
+                    ></path>
+                  </svg>
+                  <span>LinkedIn</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-24 border-t border-white/10 pt-8">
+            <div class="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+              <a
+                href="#top"
+                class="flex items-center gap-3"
+                aria-label="Back to top"
+                data-i18n-aria="footer.backToTopAria"
+              >
+                <svg
+                  class="h-7 w-7"
+                  viewBox="0 0 8 8"
+                  shape-rendering="crispEdges"
+                  aria-hidden="true"
+                >
+                  <rect x="0" y="0" width="8" height="8" fill="#fbbf24"></rect>
+                  <rect x="2" y="1" width="1" height="6" fill="#0a0c14"></rect>
+                  <rect x="3" y="1" width="2" height="1" fill="#0a0c14"></rect>
+                  <rect x="5" y="2" width="1" height="1" fill="#0a0c14"></rect>
+                  <rect x="3" y="3" width="2" height="1" fill="#0a0c14"></rect>
+                  <rect x="4" y="4" width="1" height="1" fill="#0a0c14"></rect>
+                  <rect x="5" y="5" width="1" height="2" fill="#0a0c14"></rect>
+                </svg>
+                <span class="font-heading text-lg tracking-wider text-white">RKMS</span>
+              </a>
+              <p class="flex max-w-3xl flex-wrap gap-x-3 gap-y-1 text-xs leading-relaxed text-slate-500 lg:justify-end lg:text-right">
+                <span>RKMS (알케이엠에스)</span>
+                <span class="text-slate-700">|</span>
+                <span>Representative: Kyoungmin Roh</span>
+                <span class="text-slate-700">|</span>
+                <span>Business Registration No. 780-26-01712</span>
+                <span class="text-slate-700">|</span>
+                <span>Yeonhui-ro 12-gil, Seodaemun-gu, Seoul, Republic of Korea</span>
+                <span class="text-slate-700">|</span>
+                <span class="rkms-protected-mail cursor-pointer transition-colors hover:text-amber-300" data-protected-mail="1" title="Click to copy email">contact [at] rkms.dev</span>
+              </p>
+            </div>
+            <div class="mt-8 flex flex-col gap-4 text-xs text-slate-500 sm:flex-row sm:items-start sm:justify-between">
+              <p>© 2023–2026 RKMS. All rights reserved.</p>
+              <details class="group max-w-md sm:text-right">
+                <summary
+                  class="cursor-pointer list-none text-slate-400 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white"
+                  data-i18n="footer.privacyTitle"
+                >
+                  Privacy Policy
+                </summary>
+                <p
+                  class="mt-3 leading-relaxed text-slate-500"
+                  data-i18n="footer.privacyBody"
+                >
+                  This website does not use tracking cookies or third-party analytics. Inquiries sent to our studio are used only to respond to your request and are never shared with third parties.
+                </p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
